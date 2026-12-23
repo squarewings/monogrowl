@@ -5,6 +5,9 @@ import sitemap from "@astrojs/sitemap";
 export default defineConfig({
   site: "https://monogrowl.com",
   integrations: [sitemap()],
+  // Inline the CSS (~24KB): a visitor arriving mid-deploy could otherwise cache
+  // a 404 for the stylesheet under the immutable /_astro/* header.
+  build: { inlineStylesheets: "always" },
   fonts: [
     {
       provider: fontProviders.google(),

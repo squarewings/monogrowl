@@ -13,7 +13,7 @@ const { href = "https://visualiser.monogrowl.com" } = Astro.props;
         <span>Wireframe city</span>
         <span>visualiser.monogrowl.com</span>
       </div>
-      <video id="kviz" src="/video/visualiser-city.mp4" poster="/video/visualiser-city.jpg" muted loop playsinline preload="none" aria-label="Clip of the visualiser's wireframe city mode"></video>
+      <video id="kviz" data-src="/video/visualiser-city.mp4" poster="/video/visualiser-city.jpg" muted loop playsinline preload="none" aria-label="Clip of the visualiser's wireframe city mode"></video>
     </div>
     <div class="body">
       <div>
@@ -46,9 +46,26 @@ const { href = "https://visualiser.monogrowl.com" } = Astro.props;
   const video = document.querySelector<HTMLVideoElement>("#kviz");
   if (video) {
     let inView = false;
-    const sync = () => {
-      if (inView && !reducedMotion.matches) video.play().catch(() => {});
-      else video.pause();
+    let clip: Promise<void> | undefined;
+    // Workers static assets ignore Range requests, which iOS Safari needs for
+    // video, so fetch the whole clip and play it from a blob.
+    const load = () =>
+      (clip ??= fetch(video.dataset.src!)
+        .then((res) => {
+          if (!res.ok) throw new Error(`clip ${res.status}`);
+          return res.blob();
+        })
+        .then((blob) => {
+          video.src = URL.createObjectURL(new Blob([blob], { type: "video/mp4" }));
+        }));
+    const sync = async () => {
+      if (!inView || reducedMotion.matches) return video.pause();
+      try {
+        await load();
+        if (inView && !reducedMotion.matches) await video.play();
+      } catch {
+        // The poster stays up.
+      }
     };
     new IntersectionObserver(([entry]) => {
       inView = entry.isIntersecting;
