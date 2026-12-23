@@ -1,28 +1,37 @@
 ---
+import { Image } from "astro:assets";
+import photo from "../assets/covers/monogrowl.jpg";
+
 interface Props {
   /** kicker line shown above the title */
   kicker?: string;
   /** body copy under the title, HTML allowed */
   blurb?: string;
-  /** catalogue code shown top-right */
-  issue?: string;
 }
 const {
-  kicker = "Artist · Electronic · Bass · Synth",
+  kicker = "Electronic · Bass · Synth",
   blurb = `Bass, beats, beers and brunch.<br>A southerner in Sheffield making <span class="ac">noise</span> with synthesizers — modular lines, kitchen-table patches and a very loud sub.`,
-  issue = "MG/2026/A",
 } = Astro.props;
 ---
 
 <section class="k-hero">
+  <Image
+    class="photo"
+    src={photo}
+    alt="Tyler Langan playing a red keyboard by a city window, his face washed out by red light"
+    width={1200}
+    height={1200}
+    widths={[600, 900, 1200]}
+    sizes="(max-width: 900px) 100vw, 60vw"
+    format="webp"
+    quality={75}
+    loading="eager"
+    fetchpriority="high"
+  />
   <div class="k-hero-meta">
     <div>
-      <div><b>Artist</b>&nbsp;&nbsp;{kicker}</div>
+      <div><b>{kicker}</b></div>
       <div class="mute">Noise with synthesizers. Loud. On purpose.</div>
-    </div>
-    <div class="r">
-      <div><b>Issue</b> <span class="ac">{issue}</span></div>
-      <div>Side A · Portfolio · About · Listen</div>
     </div>
   </div>
 
@@ -33,11 +42,11 @@ const {
 
   <div class="k-sub">
     <p set:html={blurb} />
-    <a href="#listen" class="cta">
+    <a href="#listen" class="cta" data-play>
       <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true">
         <path d="M8 5v14l11-7z" />
       </svg>
-      Press play
+      <span class="label">Press play</span>
     </a>
   </div>
 </section>
@@ -48,36 +57,45 @@ const {
   .k-hero {
     position: relative;
     z-index: 2;
-    padding: 60px 28px 40px;
+    padding: 40px 28px;
     // svh: stable on iOS Safari where 100vh overshoots the visible
     // viewport under the URL bar (same fix as /clock, d225c8b)
-    min-height: 100svh;
+    min-height: calc(100svh - 54px);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     gap: 40px;
   }
 
+  .photo {
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    right: 0;
+    width: 60%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 60% 20%;
+    opacity: 0.8;
+    mask-image: linear-gradient(to right, transparent, #000 55%), linear-gradient(to top, transparent, #000 35%);
+    mask-composite: intersect;
+  }
+
   .k-hero-meta {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 30px;
     font-family: var(--font-mono);
-    font-size: 10.5px;
-    letter-spacing: 0.18em;
+    font-size: 12px;
+    letter-spacing: 0.12em;
     text-transform: uppercase;
     color: #8e8e89;
 
-    .r { text-align: right; }
     b { color: $fg; font-weight: 500; }
-    .ac { color: var(--accent); }
     .mute { color: $dim-2; }
   }
 
   .k-title {
     font-family: var(--font-serif);
     font-weight: 300;
-    font-size: clamp(5rem, 20vw, 22rem);
+    font-size: clamp(5rem, min(20vw, 34svh), 22rem);
     line-height: 0.82;
     letter-spacing: -0.04em;
     font-variation-settings: "opsz" 144, "SOFT" 40;
@@ -103,10 +121,10 @@ const {
     }
     .lo {
       font-family: var(--font-mono);
-      font-size: 0.09em;
+      font-size: max(12px, 0.09em);
       letter-spacing: 0.35em;
       text-transform: uppercase;
-      color: $dim-2;
+      color: #c6c6c0;
       vertical-align: 0.8em;
       margin-left: 0.4em;
     }
@@ -139,20 +157,20 @@ const {
       display: inline-flex;
       align-items: center;
       gap: 12px;
-      padding: 14px 22px;
+      min-height: 52px;
+      padding: 0 26px;
+      background: var(--accent);
       border: 1px solid var(--accent);
       border-radius: 999px;
-      color: var(--accent);
+      color: #000;
       font-family: var(--font-mono);
-      font-size: 11px;
-      letter-spacing: 0.22em;
+      font-size: 13px;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
-      transition: background .3s, color .3s, box-shadow .3s;
+      transition: box-shadow .3s;
 
       @media (hover: hover) {
         &:hover {
-          background: var(--accent);
-          color: #000;
           box-shadow: 0 0 40px color-mix(in oklab, var(--accent) 40%, transparent);
         }
       }
@@ -160,12 +178,16 @@ const {
   }
 
   @media (max-width: 900px) {
-    .k-hero-meta {
-      grid-template-columns: 1fr;
-      .r { text-align: left; }
+    .k-hero {
+      min-height: min(calc(100svh - 92px), 760px);
+      padding: 24px 28px 28px;
+      gap: 24px;
     }
+    .k-hero-meta .mute { display: none; } // unreadable over the photo
+    .photo { width: 100%; height: 72%; opacity: 0.6; mask-image: linear-gradient(to top, transparent, #000 60%); }
     .k-sub {
       grid-template-columns: 1fr;
+      gap: 24px;
       .cta { justify-self: start; }
     }
   }

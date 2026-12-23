@@ -48,8 +48,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 // Invisible hit-area extension for small text links/pills — brings them
 // to the 44px iOS minimum without changing a rendered pixel.
 .k-top nav a,
-footer.site-foot .r a,
-.k-rel-card .listen {
+footer.site-foot .r a {
   position: relative;
 
   &::after {
@@ -71,8 +70,8 @@ footer.site-foot .r a,
   border-radius: 999px;
   color: var(--accent);
   font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.2em;
+  font-size: 13px;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   transform: translateY(calc(-100% - 16px));
 
@@ -131,8 +130,8 @@ footer.site-foot {
   grid-template-columns: 1fr auto 1fr;
   gap: 20px;
   font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.22em;
+  font-size: 12px;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: $dim-2;
   align-items: center;

@@ -14,7 +14,7 @@ const {
 <section class="k-bio" id="bio">
   <div class="lhs">
     § About<br />
-    <span class="ac">(01)</span>&nbsp;&nbsp;Read time · 20s
+    <span class="ac">(04)</span>
   </div>
   <div>
     <div class="rhs" set:html={text} />
@@ -23,6 +23,7 @@ const {
       <span class="line" aria-hidden="true"></span>
       <span>{since}</span>
     </div>
+    <a class="kit" href="/epk/">Press kit</a>
   </div>
 </section>
 
@@ -42,10 +43,10 @@ const {
 
   .lhs {
     font-family: var(--font-mono);
-    font-size: 10.5px;
-    letter-spacing: 0.22em;
+    font-size: 12px;
+    letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: #888;
+    color: $dim-2;
     padding-top: 12px;
 
     .ac { color: var(--accent); }
@@ -73,12 +74,31 @@ const {
     gap: 16px;
     align-items: center;
     font-family: var(--font-mono);
-    font-size: 10.5px;
-    color: #888;
-    letter-spacing: 0.2em;
+    font-size: 12px;
+    color: $dim-2;
+    letter-spacing: 0.14em;
     text-transform: uppercase;
 
     .line { flex: 1; height: 1px; background: $line; }
+  }
+
+  .kit {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-top: 28px;
+    padding: 0 20px;
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    transition: background .3s, color .3s;
+
+    @media (hover: hover) {
+      &:hover { background: var(--accent); color: #000; }
+    }
   }
 
   @media (max-width: 900px) {

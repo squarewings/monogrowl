@@ -4,12 +4,13 @@ import type { ImageMetadata } from "astro";
 
 interface Props {
   title: string;
-  cat: string;               // "MG/SG/2024 · Single · Self-released"
+  cat: string;               // "2024 · Single · Self-released"
   image: ImageMetadata;      // imported from src/assets/covers/
-  listenUrl: string;
+  spotifyUrl: string;
+  appleUrl: string;
   tracks: { no: string; name: string; len: string }[];
 }
-const { title, cat, image, listenUrl, tracks } = Astro.props;
+const { title, cat, image, spotifyUrl, appleUrl, tracks } = Astro.props;
 ---
 
 <article class="k-rel-card">
@@ -38,12 +39,10 @@ const { title, cat, image, listenUrl, tracks } = Astro.props;
         </div>
       ))}
     </div>
-    <a class="listen" href={listenUrl} target="_blank" rel="noopener">
-      <svg viewBox="0 0 24 24" width="10" height="10" fill="currentColor" aria-hidden="true">
-        <path d="M8 5v14l11-7z" />
-      </svg>
-      Open on Spotify
-    </a>
+    <div class="listen-row">
+      <a class="listen" href={spotifyUrl} target="_blank" rel="noopener" aria-label={`${title} on Spotify`}>Spotify</a>
+      <a class="listen" href={appleUrl} target="_blank" rel="noopener" aria-label={`${title} on Apple Music`}>Apple Music</a>
+    </div>
   </div>
 </article>
 
@@ -87,8 +86,8 @@ const { title, cat, image, listenUrl, tracks } = Astro.props;
 
     .cat {
       font-family: var(--font-mono);
-      font-size: 10px;
-      letter-spacing: 0.22em;
+      font-size: 12px;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
       color: var(--accent);
     }
@@ -106,7 +105,7 @@ const { title, cat, image, listenUrl, tracks } = Astro.props;
     .tracklist {
       margin-top: 16px;
       font-family: var(--font-mono);
-      font-size: 11px;
+      font-size: 13px;
       letter-spacing: 0.06em;
       color: #b2b2ac;
 
@@ -118,23 +117,28 @@ const { title, cat, image, listenUrl, tracks } = Astro.props;
         border-top: 1px solid $line;
 
         span:first-child { color: $dim-2; }
-        span:last-child { color: #888; }
+        span:last-child { color: $dim-2; }
       }
     }
 
-    .listen {
-      align-self: flex-start;
+    .listen-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
       margin-top: 18px;
+    }
+
+    .listen {
+      min-height: 44px;
       display: inline-flex;
       align-items: center;
       gap: 10px;
-      padding: 10px 16px;
+      padding: 0 16px;
       border: 1px solid rgba(255, 255, 255, 0.18);
       border-radius: 999px;
       font-family: var(--font-mono);
-      font-size: 11px;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
+      font-size: 13px;
+      letter-spacing: 0.06em;
       color: #e0e0dc;
       transition: all .3s;
 

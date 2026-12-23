@@ -1,6 +1,5 @@
 ---
-// Preview block for visualiser.monogrowl.com, with a small inline canvas
-// animation (no GL, just 2D canvas — GPU visualiser lives on its own domain).
+// Preview block for visualiser.monogrowl.com, with a clip recorded from it.
 interface Props {
   href?: string;
 }
@@ -11,14 +10,14 @@ const { href = "https://visualiser.monogrowl.com" } = Astro.props;
   <div class="card">
     <div class="viz-canvas">
       <div class="kicker">
-        <span><span class="ac">●</span> LIVE · WEBGL</span>
+        <span>Wireframe city</span>
         <span>visualiser.monogrowl.com</span>
       </div>
-      <canvas id="kviz"></canvas>
+      <video id="kviz" src="/video/visualiser-city.mp4" poster="/video/visualiser-city.jpg" muted loop playsinline preload="none" aria-label="Clip of the visualiser's wireframe city mode"></video>
     </div>
     <div class="body">
       <div>
-        <div class="tag">§ Featured · <span class="ac">Visualiser</span></div>
+        <div class="tag">§ Visualiser <span class="ac">(03)</span></div>
         <h2>Seven modes. One <em>sub</em>.</h2>
       </div>
       <p>
@@ -28,8 +27,6 @@ const { href = "https://visualiser.monogrowl.com" } = Astro.props;
       </p>
       <div class="row">
         <div>Modes<span class="v">07</span></div>
-        <div>Runtime<span class="v">Cloudflare Workers</span></div>
-        <div>Rendering<span class="v">WebGL · GPU</span></div>
         <div>Best with<span class="v">Headphones</span></div>
       </div>
       <a class="go" href={href} target="_blank" rel="noopener">
@@ -43,64 +40,21 @@ const { href = "https://visualiser.monogrowl.com" } = Astro.props;
 </section>
 
 <script>
-  // Small 2D-canvas preview — not GL, just a loop to evoke reactivity.
-  // rafLoop gates frames on viewport intersection + tab visibility +
-  // reduced-motion, capped at 30fps (SPEC P4, N5).
-  import { rafLoop } from "../scripts/motion";
+  // Play the clip only while it's on screen; reduced motion keeps the poster.
+  import { reducedMotion } from "../scripts/motion";
 
-  const c = document.getElementById("kviz") as HTMLCanvasElement | null;
-  if (c) {
-    const ctx = c.getContext("2d")!;
-    const resize = () => {
-      const r = c.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      c.width = Math.max(10, r.width * dpr);
-      c.height = Math.max(10, r.height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const video = document.querySelector<HTMLVideoElement>("#kviz");
+  if (video) {
+    let inView = false;
+    const sync = () => {
+      if (inView && !reducedMotion.matches) video.play().catch(() => {});
+      else video.pause();
     };
-    resize();
-    window.addEventListener("resize", resize);
-
-    const accentRGB = (): [number, number, number] => {
-      const hex = (getComputedStyle(document.documentElement)
-        .getPropertyValue("--accent")
-        .trim() || "#caff00").replace("#", "");
-      const n = parseInt(hex, 16);
-      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-    };
-
-    let t = 0;
-    const frame = (dt: number) => {
-      // time-based, not call-based, so the 30fps cap doesn't slow the
-      // animation: 0.014 per 60fps frame ≡ 0.84 per second
-      t += dt * 0.00084;
-      const w = c.clientWidth,
-        h = c.clientHeight;
-      const [r, g, b] = accentRGB();
-      ctx.fillStyle = "rgba(6,6,10,.3)";
-      ctx.fillRect(0, 0, w, h);
-
-      const bars = 40;
-      for (let i = 0; i < bars; i++) {
-        const bh = (Math.sin(t * 1.5 + i * 0.3) * 0.5 + 0.5) * h * 0.55 + 10;
-        const bw = w / bars;
-        const alpha = 0.5 + 0.4 * Math.sin(t + i * 0.2);
-        ctx.fillStyle =
-          i % 4 === 0
-            ? `rgba(${r},${g},${b},${alpha})`
-            : `rgba(255,255,255,${alpha * 0.3})`;
-        ctx.fillRect(i * bw + 2, h - bh, bw - 4, bh);
-      }
-      for (let i = 0; i < 60; i++) {
-        const x = (w * 0.5 + Math.cos(t * 0.6 + i) * w * 0.4 + i * 7) % w;
-        const y = h * 0.5 + Math.sin(t * 0.5 + i * 0.7) * h * 0.35;
-        ctx.fillStyle = `rgba(${r},${g},${b},${0.3 + 0.6 * Math.sin(t + i)})`;
-        ctx.beginPath();
-        ctx.arc(x, y, 1.5, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    };
-    rafLoop(c, frame, 30);
+    new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      sync();
+    }).observe(video);
+    reducedMotion.addEventListener("change", sync);
   }
 </script>
 
@@ -135,11 +89,13 @@ const { href = "https://visualiser.monogrowl.com" } = Astro.props;
       #07070a;
     overflow: hidden;
 
-    canvas {
+    video {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
+      object-fit: cover;
+      object-position: left;
       display: block;
     }
   }
@@ -152,13 +108,11 @@ const { href = "https://visualiser.monogrowl.com" } = Astro.props;
     display: flex;
     justify-content: space-between;
     font-family: var(--font-mono);
-    font-size: 10.5px;
-    letter-spacing: 0.2em;
+    font-size: 12px;
+    letter-spacing: 0.14em;
     text-transform: uppercase;
     color: #aaa;
     z-index: 2;
-
-    .ac { color: var(--accent); }
   }
 
   .body {
@@ -171,10 +125,10 @@ const { href = "https://visualiser.monogrowl.com" } = Astro.props;
 
     .tag {
       font-family: var(--font-mono);
-      font-size: 10.5px;
-      letter-spacing: 0.22em;
+      font-size: 12px;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
-      color: #888;
+      color: $dim-2;
       margin-bottom: 12px;
 
       .ac { color: var(--accent); }
@@ -205,10 +159,10 @@ const { href = "https://visualiser.monogrowl.com" } = Astro.props;
       grid-template-columns: repeat(2, 1fr);
       gap: 16px;
       font-family: var(--font-mono);
-      font-size: 10.5px;
-      letter-spacing: 0.2em;
+      font-size: 12px;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
-      color: #888;
+      color: $dim-2;
 
       .v { color: $fg; display: block; margin-top: 4px; }
     }
@@ -222,8 +176,8 @@ const { href = "https://visualiser.monogrowl.com" } = Astro.props;
       background: var(--accent);
       color: #000;
       font-family: var(--font-mono);
-      font-size: 11px;
-      letter-spacing: 0.2em;
+      font-size: 13px;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
       font-weight: 600;
       width: fit-content;
@@ -235,6 +189,10 @@ const { href = "https://visualiser.monogrowl.com" } = Astro.props;
         box-shadow: 0 14px 50px color-mix(in oklab, var(--accent) 45%, transparent);
       }
     }
+  }
+
+  @media (max-width: 480px) {
+    .kicker span + span { display: none; }
   }
 
   @media (max-width: 900px) {

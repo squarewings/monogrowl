@@ -1,0 +1,281 @@
+---
+// Native Overflown player. Audio is only fetched when someone presses play.
+// Any link marked [data-play] (the hero CTA) drives the same <audio>.
+import { Image } from "astro:assets";
+import { RELEASES } from "../data/releases";
+
+const release = RELEASES[0];
+const track = release.tracks[0];
+---
+
+<section class="k-player" id="listen">
+  <div class="k-hd">
+    <h2>§ Listen <span class="ac">(01)</span></h2>
+    <span>Latest single</span>
+  </div>
+  <div class="deck">
+    <Image
+      class="cov"
+      src={release.image}
+      alt={`${release.title} — cover artwork`}
+      width={1000}
+      height={1000}
+      widths={[480, 800, 1000]}
+      sizes="(max-width: 900px) 90vw, 440px"
+      format="webp"
+      quality={80}
+    />
+    <div class="body">
+      <div>
+        <h3>{release.title}</h3>
+        <p class="by">Monogrowl · {release.date.slice(0, 4)}</p>
+      </div>
+      <div class="controls">
+        <button class="toggle" type="button" aria-label={`Play ${track.name}`}>
+          <svg class="i-play" viewBox="0 0 24 24" width="28" height="28" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+          <svg class="i-pause" viewBox="0 0 24 24" width="28" height="28" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z" /></svg>
+        </button>
+        <div class="scrub">
+          <input type="range" min="0" max={track.seconds} step="1" value="0" aria-label="Seek" />
+          <div class="time"><span class="now">0:00</span><span>{track.len}</span></div>
+        </div>
+      </div>
+      <p class="status" role="status"></p>
+      <div class="links">
+        <a href={release.spotifyUrl} target="_blank" rel="noopener">Spotify</a>
+        <a href={release.appleUrl} target="_blank" rel="noopener">Apple Music</a>
+      </div>
+    </div>
+  </div>
+  <audio src="https://visualiser.monogrowl.com/overflown.mp3" preload="none"></audio>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>(".k-player")!;
+  const audio = root.querySelector("audio")!;
+  const toggle = root.querySelector<HTMLButtonElement>(".toggle")!;
+  const seek = root.querySelector<HTMLInputElement>("input")!;
+  const now = root.querySelector<HTMLElement>(".now")!;
+  const status = root.querySelector<HTMLElement>(".status")!;
+  const cta = document.querySelector<HTMLAnchorElement>("[data-play]");
+  const ctaLabel = cta?.querySelector<HTMLElement>(".label");
+  const name = toggle.getAttribute("aria-label")!.replace("Play ", "");
+
+  const fmt = (s: number) =>
+    `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
+  const showTime = (s: number) => {
+    seek.value = String(s);
+    seek.style.setProperty("--pos", `${(s / Number(seek.max)) * 100}%`);
+    seek.setAttribute("aria-valuetext", fmt(s));
+    now.textContent = fmt(s);
+  };
+
+  const fail = () => {
+    status.textContent = "Couldn't load the track. Try Spotify or Apple Music below.";
+  };
+
+  const play = () => {
+    if (audio.error) audio.load();
+    status.textContent = "Loading…";
+    audio.play().catch((e: DOMException) => {
+      // AbortError just means pause was pressed before playback began
+      if (e.name === "AbortError") status.textContent = "";
+      else fail();
+    });
+  };
+
+  const render = () => {
+    const on = !audio.paused;
+    document.body.classList.toggle("is-playing", on);
+    toggle.setAttribute("aria-label", `${on ? "Pause" : "Play"} ${name}`);
+    if (ctaLabel) ctaLabel.textContent = on ? "Pause" : "Press play";
+  };
+
+  toggle.addEventListener("click", () => (audio.paused ? play() : audio.pause()));
+
+  // First tap plays and follows the #listen anchor; while playing it pauses.
+  cta?.addEventListener("click", (e) => {
+    if (audio.paused) play();
+    else {
+      e.preventDefault();
+      audio.pause();
+    }
+  });
+
+  let dragging = false;
+  seek.addEventListener("input", () => {
+    dragging = true;
+    showTime(Number(seek.value));
+  });
+  seek.addEventListener("change", () => {
+    dragging = false;
+    const target = Number(seek.value);
+    if (audio.readyState > 0) audio.currentTime = target;
+    else {
+      // nothing fetched yet: apply the position once metadata arrives
+      audio.addEventListener("loadedmetadata", () => (audio.currentTime = target), { once: true });
+      play();
+    }
+  });
+
+  audio.addEventListener("timeupdate", () => {
+    if (!dragging) showTime(audio.currentTime);
+  });
+  audio.addEventListener("playing", () => (status.textContent = ""));
+  audio.addEventListener("error", fail);
+  for (const ev of ["play", "pause", "ended"]) audio.addEventListener(ev, render);
+</script>
+
+<style lang="scss">
+  @use "../styles/tokens" as *;
+
+  .k-player {
+    position: relative;
+    z-index: 2;
+    max-width: 1480px;
+    margin: 0 auto;
+    padding: 40px 28px 60px;
+  }
+
+  .k-hd {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 20px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: $dim-2;
+    border-bottom: 1px solid $line;
+    padding-bottom: 12px;
+
+    h2 { font: inherit; letter-spacing: inherit; }
+    .ac { color: var(--accent); }
+  }
+
+  .deck {
+    display: grid;
+    grid-template-columns: 440px 1fr;
+    border: 1px solid $line;
+    border-radius: 18px;
+    overflow: hidden;
+    background: #0b0b0d;
+  }
+
+  .cov { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
+
+  .body {
+    padding: 40px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 24px;
+    min-width: 0;
+  }
+
+  h3 {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-weight: 300;
+    font-size: clamp(3rem, 7vw, 6.5rem);
+    line-height: 0.95;
+    letter-spacing: -0.03em;
+  }
+
+  .by {
+    margin-top: 12px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    letter-spacing: 0.1em;
+    color: #b2b2ac;
+  }
+
+  .controls { display: flex; align-items: center; gap: 24px; }
+
+  .toggle {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #000;
+    &:focus-visible { border-radius: 50%; }
+  }
+  .i-pause { display: none; }
+  :global(.is-playing) .i-play { display: none; }
+  :global(.is-playing) .i-pause { display: block; }
+
+  .scrub { flex: 1; min-width: 0; }
+
+  input {
+    --pos: 0%;
+    display: block;
+    width: 100%;
+    height: 44px;
+    appearance: none;
+    background: linear-gradient(to right, var(--accent) var(--pos), rgba(255, 255, 255, 0.2) var(--pos))
+      center / 100% 4px no-repeat;
+    cursor: pointer;
+
+    &::-webkit-slider-thumb {
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+    &::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border: 0;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+  }
+
+  .time {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: #b2b2ac;
+  }
+
+  .status {
+    font-size: 14px;
+    color: #b2b2ac;
+    &:empty { display: none; }
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+
+    a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 0 18px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      transition: border-color .3s, color .3s;
+
+      @media (hover: hover) {
+        &:hover { border-color: var(--accent); color: var(--accent); }
+      }
+    }
+  }
+
+  @media (max-width: 900px) {
+    .deck { grid-template-columns: 1fr; }
+    .body { padding: 24px 22px; }
+  }
+</style>
